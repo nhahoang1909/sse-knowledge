@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="vi" data-theme="dark">
+<html lang="en" data-theme="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -665,7 +665,7 @@
 
             <div class="sidebar-search">
                 <div class="search-wrapper">
-                    <input type="text" class="search-input" placeholder="Tìm kiếm..." id="searchInput" oninput="filterNav()">
+                    <input type="text" class="search-input" placeholder="Search..." id="searchInput" oninput="filterNav()">
                 </div>
             </div>
 
@@ -676,6 +676,9 @@
             <div class="sidebar-footer">
                 <button class="theme-toggle" onclick="toggleTheme()">
                     <span id="themeIcon">☀️</span> <span id="themeLabel">Light</span>
+                </button>
+                <button class="theme-toggle" onclick="toggleLang()">
+                    🌐 <span id="langLabel">EN</span>
                 </button>
                 <span style="font-size:11px;color:var(--text-muted)">v1.0</span>
             </div>
@@ -720,7 +723,24 @@
     });
 
     // ============ Configuration ============
-    const WEEKS = [
+    let currentLang = localStorage.getItem('lang') || 'en';
+
+    const WEEKS_EN = [
+        { file: 'SSE-Week1-en.md', week: 1, title: 'Secure Software Engineering Process', desc: 'SDLC, Threat Modeling, STRIDE' },
+        { file: 'SSE-Week2-en.md', week: 2, title: 'Common Coding Vulnerabilities', desc: 'Buffer Overflow, SQL Injection, XSS' },
+        { file: 'SSE-Week3-en.md', week: 3, title: 'Defensive Coding 1: C/C++', desc: 'SEI CERT, Integer Overflow, Bounds Check' },
+        { file: 'SSE-Week4-en.md', week: 4, title: 'Defensive Coding 2: Java', desc: 'Input Validation, OOP Security, Concurrency' },
+        { file: 'SSE-Week5-en.md', week: 5, title: 'Concurrency & Code Review', desc: 'Deadlock, Thread Safety, Review Checklist' },
+        { file: 'SSE-Week6-en.md', week: 6, title: 'Static Analysis', desc: 'CFG, Tainted Flow, Interval Analysis' },
+        { file: 'SSE-Week7-en.md', week: 7, title: 'Security Testing Foundations', desc: 'Black-Box, White-Box, Code Coverage' },
+        { file: 'SSE-Week8-en.md', week: 8, title: 'Penetration Testing & Fuzzing', desc: 'OWASP Top 10, AFL, Genetic Algorithm' },
+        { file: 'SSE-Week9-copy-en.md', week: 9, title: 'Symbolic Execution', desc: 'SAT/SMT, Concolic Testing, Path Explosion' },
+        { file: 'SSE-Week10-en.md', week: 10, title: 'Software Model Checking', desc: 'Kripke Structure, LTL, CEGAR' },
+        { file: 'SSE-Week11-en.md', week: 11, title: 'Theorem Proving & Hoare Logic', desc: 'wp, sp, Loop Invariant, Total Correctness' },
+        { file: 'SSE-Week12-en.md', week: 12, title: 'Review & Exam Prep', desc: 'Review Questions, Exam Tips' },
+    ];
+
+    const WEEKS_VI = [
         { file: 'SSE-Week1.md', week: 1, title: 'Secure Software Engineering Process', desc: 'SDLC, Threat Modeling, STRIDE' },
         { file: 'SSE-Week2.md', week: 2, title: 'Common Coding Vulnerabilities', desc: 'Buffer Overflow, SQL Injection, XSS' },
         { file: 'SSE-Week3.md', week: 3, title: 'Defensive Coding 1: C/C++', desc: 'SEI CERT, Integer Overflow, Bounds Check' },
@@ -734,6 +754,8 @@
         { file: 'SSE-Week11.md', week: 11, title: 'Theorem Proving & Hoare Logic', desc: 'wp, sp, Loop Invariant, Total Correctness' },
         { file: 'SSE-Week12.md', week: 12, title: 'Tổng hợp & Ôn tập', desc: 'Review Questions, Exam Tips' },
     ];
+
+    function getWeeks() { return currentLang === 'en' ? WEEKS_EN : WEEKS_VI; }
 
     const CALLOUT_ICONS = { note: 'ℹ️', tip: '💡', warning: '⚠️', example: '📝', important: '❗' };
     let currentWeek = null;
@@ -749,6 +771,9 @@
 
         // [[wiki-links]] → bold text
         md = md.replace(/\[\[([^\]]+)\]\]/g, '**$1**');
+
+        // Normalize line endings
+        md = md.replace(/\r\n/g, '\n');
 
         // Obsidian callouts: > [!type] Title\n> content
         md = md.replace(/^(> \[!(\w+)\]\s*(.*)\n)((?:> .*\n?)*)/gm, (match, firstLine, type, title, body) => {
@@ -804,7 +829,7 @@
         modules.forEach(mod => {
             html += `<div class="nav-section-title">${mod.title}</div>`;
             mod.weeks.forEach(w => {
-                const week = WEEKS.find(x => x.week === w);
+                const week = getWeeks().find(x => x.week === w);
                 if (!week) return;
                 html += `<div class="nav-item" data-week="${w}" onclick="loadWeek(${w})">
                     <div class="week-num">${w}</div>
@@ -817,9 +842,10 @@
 
     function filterNav() {
         const q = document.getElementById('searchInput').value.toLowerCase();
+        const weeks = getWeeks();
         document.querySelectorAll('.nav-item').forEach(item => {
             const title = item.querySelector('.nav-title').textContent.toLowerCase();
-            const week = WEEKS.find(w => w.week == item.dataset.week);
+            const week = weeks.find(w => w.week == item.dataset.week);
             const desc = week ? week.desc.toLowerCase() : '';
             item.style.display = (title.includes(q) || desc.includes(q)) ? '' : 'none';
         });
@@ -827,7 +853,8 @@
 
     // ============ Content Loading ============
     async function loadWeek(weekNum) {
-        const week = WEEKS.find(w => w.week === weekNum);
+        const weeks = getWeeks();
+        const week = weeks.find(w => w.week === weekNum);
         if (!week) return;
 
         currentWeek = weekNum;
@@ -839,11 +866,11 @@
         });
 
         // Update topbar
-        document.getElementById('topbarTitle').textContent = `Tuần ${weekNum}: ${week.title}`;
+        document.getElementById('topbarTitle').textContent = `Week ${weekNum}: ${week.title}`;
 
         // Show loading
         const content = document.getElementById('content');
-        content.innerHTML = '<div class="loading"><div class="spinner"></div>Đang tải...</div>';
+        content.innerHTML = '<div class="loading"><div class="spinner"></div>' + (currentLang === 'en' ? 'Loading...' : 'Đang tải...') + '</div>';
 
         try {
             let md;
@@ -886,7 +913,7 @@
         } catch (err) {
             content.innerHTML = `<div class="landing">
                 <h1>⚠️</h1>
-                <p>Không thể tải nội dung. Hãy đảm bảo file <code>content/${week.file}</code> tồn tại.</p>
+                <p>${currentLang === 'en' ? 'Could not load content. Make sure file' : 'Không thể tải nội dung. Hãy đảm bảo file'} <code>content/${week.file}</code> ${currentLang === 'en' ? 'exists.' : 'tồn tại.'}</p>
                 <p style="font-size:13px;color:var(--text-muted)">${err.message}</p>
             </div>`;
         }
@@ -898,7 +925,7 @@
         const headings = document.querySelectorAll('.content h2, .content h3');
         if (headings.length === 0) { toc.innerHTML = ''; return; }
 
-        let html = '<div class="toc-title">Mục lục</div>';
+        let html = '<div class="toc-title">' + (currentLang === 'en' ? 'Table of Contents' : 'Mục lục') + '</div>';
         headings.forEach((h, i) => {
             const id = `heading-${i}`;
             h.id = id;
@@ -932,6 +959,7 @@
     // ============ Landing Page ============
     function showLanding() {
         currentWeek = null;
+        const weeks = getWeeks();
         document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
         document.getElementById('topbarTitle').textContent = 'SSE Knowledge Portal';
         document.getElementById('topbarTags').innerHTML = '';
@@ -940,18 +968,22 @@
 
         const content = document.getElementById('content');
         let cards = '';
-        WEEKS.forEach(w => {
+        weeks.forEach(w => {
             cards += `<div class="week-card" onclick="loadWeek(${w.week})">
-                <div class="card-week">Tuần ${w.week}</div>
+                <div class="card-week">Week ${w.week}</div>
                 <div class="card-title">${w.title}</div>
                 <div class="card-desc">${w.desc}</div>
             </div>`;
         });
 
+        const landingDesc = currentLang === 'en'
+            ? '12-week knowledge compilation — SUTD Course Notes. Select a week to begin.'
+            : 'Tổng hợp kiến thức 12 tuần — SUTD Course Notes. Chọn một tuần để bắt đầu.';
+
         content.innerHTML = `
             <div class="landing">
                 <h1>Secure Software Engineering</h1>
-                <p>Tổng hợp kiến thức 12 tuần — SUTD Course Notes. Chọn một tuần để bắt đầu.</p>
+                <p>${landingDesc}</p>
                 <div class="week-grid">${cards}</div>
             </div>`;
         document.getElementById('contentWrapper').scrollTop = 0;
@@ -999,6 +1031,23 @@
         document.getElementById('overlay').classList.remove('show');
     }
 
+    // ============ Language Toggle ============
+    function toggleLang() {
+        currentLang = currentLang === 'en' ? 'vi' : 'en';
+        localStorage.setItem('lang', currentLang);
+        document.getElementById('langLabel').textContent = currentLang.toUpperCase();
+        document.getElementById('searchInput').placeholder = currentLang === 'en' ? 'Search...' : 'Tìm kiếm...';
+        document.documentElement.lang = currentLang;
+        // Clear cache to reload with new language
+        Object.keys(cache).forEach(k => delete cache[k]);
+        buildNav();
+        if (currentWeek) {
+            loadWeek(currentWeek);
+        } else {
+            showLanding();
+        }
+    }
+
     document.getElementById('overlay').addEventListener('click', closeSidebar);
 
     // ============ Keyboard Shortcut ============
@@ -1011,7 +1060,7 @@
         // Arrow keys to navigate weeks
         if (currentWeek && !document.activeElement.matches('input')) {
             if (e.key === 'ArrowLeft' && currentWeek > 1) loadWeek(currentWeek - 1);
-            if (e.key === 'ArrowRight' && currentWeek < WEEKS.length) loadWeek(currentWeek + 1);
+            if (e.key === 'ArrowRight' && currentWeek < getWeeks().length) loadWeek(currentWeek + 1);
         }
     });
 
@@ -1025,6 +1074,13 @@
             document.getElementById('themeLabel').textContent = saved === 'dark' ? 'Light' : 'Dark';
             mermaid.initialize({ startOnLoad: false, theme: saved === 'dark' ? 'dark' : 'default' });
         }
+
+        // Restore language
+        const savedLang = localStorage.getItem('lang') || 'en';
+        currentLang = savedLang;
+        document.getElementById('langLabel').textContent = currentLang.toUpperCase();
+        document.getElementById('searchInput').placeholder = currentLang === 'en' ? 'Search...' : 'Tìm kiếm...';
+        document.documentElement.lang = currentLang;
 
         buildNav();
 
