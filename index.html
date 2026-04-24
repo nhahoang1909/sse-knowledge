@@ -9,6 +9,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" id="hljs-theme">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
     <style>
         /* ========== CSS Variables ========== */
         :root {
@@ -465,6 +466,15 @@
         .callout-content { font-size: 14px; }
         .callout-content p:last-child { margin-bottom: 0; }
 
+        .mermaid {
+            background: var(--bg-tertiary);
+            border-radius: 8px;
+            padding: 20px;
+            margin: 16px 0;
+            text-align: center;
+            overflow-x: auto;
+        }
+
         .callout-note { border-color: var(--callout-note); background: var(--callout-note-bg); }
         .callout-note .callout-title { color: var(--callout-note); }
         .callout-tip { border-color: var(--callout-tip); background: var(--callout-tip-bg); }
@@ -692,6 +702,23 @@
     </div>
 
     <script>
+    // ============ Mermaid Init ============
+    mermaid.initialize({
+        startOnLoad: false,
+        theme: 'dark',
+        themeVariables: {
+            darkMode: true,
+            background: '#1e2030',
+            primaryColor: '#7c5cff',
+            primaryTextColor: '#e2e4f0',
+            primaryBorderColor: '#2a2d45',
+            lineColor: '#6b6f8a',
+            secondaryColor: '#252840',
+            tertiaryColor: '#161822',
+            fontSize: '14px'
+        }
+    });
+
     // ============ Configuration ============
     const WEEKS = [
         { file: 'SSE-Week1.md', week: 1, title: 'Secure Software Engineering Process', desc: 'SDLC, Threat Modeling, STRIDE' },
@@ -735,8 +762,11 @@
             </div>\n`;
         });
 
-        // Remove mermaid code blocks (they don't render without extra lib)
-        md = md.replace(/```mermaid[\s\S]*?```/g, '<div style="padding:16px;background:var(--bg-tertiary);border-radius:8px;color:var(--text-muted);font-size:13px;margin-bottom:16px">📊 <em>Mermaid diagram — view in Obsidian for interactive rendering</em></div>');
+        // Convert mermaid code blocks to renderable divs
+        md = md.replace(/```mermaid\r?\n([\s\S]*?)```/g, function(match, code) {
+            const id = 'mermaid-' + Math.random().toString(36).substr(2, 9);
+            return '<div class="mermaid" id="' + id + '">' + code.trim() + '</div>';
+        });
 
         return md;
     }
@@ -837,6 +867,13 @@
             // Render
             content.innerHTML = renderContent(md);
 
+            // Render mermaid diagrams
+            const mermaidNodes = content.querySelectorAll('.mermaid');
+            if (mermaidNodes.length > 0) {
+                mermaidNodes.forEach(el => el.setAttribute('data-original', el.textContent));
+                mermaid.run({ nodes: mermaidNodes });
+            }
+
             // Build TOC
             buildTOC();
 
@@ -934,6 +971,20 @@
             ? 'https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css'
             : 'https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css';
 
+        // Re-init mermaid with matching theme
+        mermaid.initialize({
+            startOnLoad: false,
+            theme: isDark ? 'default' : 'dark',
+        });
+        const mermaidEls = document.querySelectorAll('.mermaid[data-processed]');
+        mermaidEls.forEach(el => {
+            el.removeAttribute('data-processed');
+            el.innerHTML = el.getAttribute('data-original') || el.textContent;
+        });
+        if (mermaidEls.length > 0) {
+            mermaid.run({ nodes: mermaidEls });
+        }
+
         localStorage.setItem('theme', isDark ? 'light' : 'dark');
     }
 
@@ -972,6 +1023,7 @@
             document.documentElement.setAttribute('data-theme', saved);
             document.getElementById('themeIcon').textContent = saved === 'dark' ? '☀️' : '🌙';
             document.getElementById('themeLabel').textContent = saved === 'dark' ? 'Light' : 'Dark';
+            mermaid.initialize({ startOnLoad: false, theme: saved === 'dark' ? 'dark' : 'default' });
         }
 
         buildNav();
